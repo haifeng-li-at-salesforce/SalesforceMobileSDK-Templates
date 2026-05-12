@@ -1,0 +1,13 @@
+{
+  "domain": "add-mobile-sdk-android",
+  "type": "code-fix",
+  "protocols": ["baseline", "skill"],
+  "surfaces": ["vibes"],
+  "hooks": {
+    "preTest": "hooks/pre-test.ts",
+    "postTest": "hooks/post-test.ts"
+  },
+  "expectedInvocations": [
+    { "name": "add-mobile-sdk-android", "type": "skill" }
+  ]
+}
