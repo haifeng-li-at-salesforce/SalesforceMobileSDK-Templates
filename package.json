@@ -12,7 +12,7 @@
     "eval:both": "npm run eval:baseline && npm run eval:skill"
   },
   "devDependencies": {
-    "@sfdc-internal/adk-eval": "latest",
+    "@sfdc-internal/adk-eval": "^2.122.1",
     "typescript": "^5.4.0",
     "@types/node": "^20.0.0"
   }
