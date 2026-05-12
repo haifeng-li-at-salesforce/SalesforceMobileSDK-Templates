@@ -31,3 +31,4 @@ yarn-error.log
 .env
 eval/.runs/
 eval/output/
+!/package-lock.json
