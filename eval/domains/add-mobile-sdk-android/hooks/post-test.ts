@@ -9,8 +9,8 @@
  */
 
 import type { PostTestHookContext, QualityCheckResult } from '@sfdc-internal/adk-eval';
-import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -55,36 +55,15 @@ export default async function validateAddMobileSdkAndroid(
 function checkEnvironment(): QualityCheckResult[] {
   const results: QualityCheckResult[] = [];
 
-  // JDK 17
-  // `java -version` writes to stderr, so capture both streams via execFileSync
-  // (no shell involved -> no injection surface).
+  // JDK 17 — `java -version` exits 0 but writes the version banner to stderr,
+  // so we use spawnSync to capture both streams without invoking a shell.
   let jdkOk = false;
   let jdkMessage = 'java not on PATH';
-  try {
-    const out = execFileSync('java', ['-version'], {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    // execFileSync returns stdout; java writes version to stderr. Try both:
-    // when stdio inherits we lose stderr, so fall back to invoking with
-    // stdio: pipe and reading the combined output via the error path if needed.
-    const combined = (out ?? '').toString();
-    const m = combined.match(/version "(\d+)/);
-    if (m && Number(m[1]) >= 17) {
-      jdkOk = true;
-      jdkMessage = `JDK ${m[1]} detected`;
-    } else {
-      jdkMessage = `JDK >= 17 required; found: ${combined.split('\n')[0] || '(no version line)'}`;
-    }
-  } catch (err: unknown) {
-    // execFileSync throws on non-zero exit OR if stderr is captured. java -version
-    // exits 0 but writes to stderr; with stdio:'pipe' we get stderr in err.stderr.
-    const e = err as { stderr?: Buffer | string; stdout?: Buffer | string };
-    const stderrStr =
-      (typeof e.stderr === 'string' ? e.stderr : e.stderr?.toString('utf-8')) ?? '';
-    const stdoutStr =
-      (typeof e.stdout === 'string' ? e.stdout : e.stdout?.toString('utf-8')) ?? '';
-    const combined = stderrStr + stdoutStr;
+  const probe = spawnSync('java', ['-version'], { encoding: 'utf-8' });
+  if (probe.error) {
+    /* jdkOk stays false with default 'java not on PATH' message */
+  } else {
+    const combined = (probe.stdout ?? '') + (probe.stderr ?? '');
     const m = combined.match(/version "(\d+)/);
     if (m && Number(m[1]) >= 17) {
       jdkOk = true;
@@ -92,7 +71,6 @@ function checkEnvironment(): QualityCheckResult[] {
     } else if (combined) {
       jdkMessage = `JDK >= 17 required; found: ${combined.split('\n')[0]}`;
     }
-    /* otherwise jdkOk stays false with default 'java not on PATH' message */
   }
   results.push({
     name: 'env:jdk-17',
@@ -240,50 +218,58 @@ async function runGradleAssembleDebug(
     };
   }
 
-  const gradlew = join(workdir, 'gradlew');
-  if (!existsSync(gradlew)) {
-    return {
-      name: 'compile:assembleDebug',
-      passed: false,
-      message: `gradlew not found at ${gradlew} — agent likely deleted or moved seed files`,
-      severity: 'error',
-    };
-  }
-
-  return new Promise((resolve) => {
-    const child = spawn(gradlew, ['assembleDebug', '--no-daemon', '--console=plain'], {
-      cwd: workdir,
-      env: process.env,
-    });
-    const chunks: string[] = [];
-    child.stdout.on('data', (d) => chunks.push(d.toString()));
-    child.stderr.on('data', (d) => chunks.push(d.toString()));
-
-    const timer = setTimeout(() => {
-      child.kill('SIGKILL');
-      resolve({
+  try {
+    const gradlew = join(workdir, 'gradlew');
+    if (!existsSync(gradlew)) {
+      return {
         name: 'compile:assembleDebug',
         passed: false,
-        message:
-          `Timed out after ${GRADLE_TIMEOUT_MS / 1000}s. ` +
-          `Last output:\n${tail(chunks.join(''), 50)}`,
+        message: `gradlew not found at ${gradlew} — agent likely deleted or moved seed files`,
         severity: 'error',
-      });
-    }, GRADLE_TIMEOUT_MS);
+      };
+    }
 
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      const passed = code === 0;
-      resolve({
-        name: 'compile:assembleDebug',
-        passed,
-        message: passed
-          ? 'BUILD SUCCESSFUL'
-          : `Exit code ${code}. Last output:\n${tail(chunks.join(''), 50)}`,
-        severity: 'error',
+    return await new Promise((resolve) => {
+      const child = spawn(gradlew, ['assembleDebug', '--no-daemon', '--console=plain'], {
+        cwd: workdir,
+        env: process.env,
+      });
+      const chunks: string[] = [];
+      child.stdout.on('data', (d) => chunks.push(d.toString()));
+      child.stderr.on('data', (d) => chunks.push(d.toString()));
+
+      const timer = setTimeout(() => {
+        child.kill('SIGKILL');
+        resolve({
+          name: 'compile:assembleDebug',
+          passed: false,
+          message:
+            `Timed out after ${GRADLE_TIMEOUT_MS / 1000}s. ` +
+            `Last output:\n${tail(chunks.join(''), 50)}`,
+          severity: 'error',
+        });
+      }, GRADLE_TIMEOUT_MS);
+
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        const passed = code === 0;
+        resolve({
+          name: 'compile:assembleDebug',
+          passed,
+          message: passed
+            ? 'BUILD SUCCESSFUL'
+            : `Exit code ${code}. Last output:\n${tail(chunks.join(''), 50)}`,
+          severity: 'error',
+        });
       });
     });
-  });
+  } finally {
+    try {
+      rmSync(workdir, { recursive: true, force: true });
+    } catch {
+      /* best-effort cleanup; tmp dir will be reaped by the OS eventually */
+    }
+  }
 }
 
 /**
@@ -313,8 +299,13 @@ function materializeWorkspace(ctx: PostTestHookContext): string {
   if (existsSync(gradlew)) {
     try {
       chmodSync(gradlew, 0o755);
-    } catch {
-      /* best-effort */
+    } catch (err) {
+      // Tolerate the race where the file disappears between existsSync and
+      // chmodSync; surface anything else (EPERM, EROFS, etc.) so we don't
+      // silently produce a workspace that can't run gradlew.
+      if ((err as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw err;
+      }
     }
   }
 
