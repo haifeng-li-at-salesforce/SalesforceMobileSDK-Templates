@@ -25,7 +25,8 @@ export default async function validateAddMobileSdkAndroid(
     return results;
   }
 
-  // Tier 1 + Tier 2 added in subsequent tasks.
+  // ---- Tier 1: Structural assertions --------------------------------------
+  results.push(...checkStructuralAssertions(ctx));
 
   return results;
 }
@@ -108,6 +109,88 @@ function checkEnvironment(): QualityCheckResult[] {
       severity: 'error',
     });
   }
+
+  return results;
+}
+
+// ---------------------------------------------------------------------------
+// Tier 1: Structural assertions on generated files
+// ---------------------------------------------------------------------------
+
+function checkStructuralAssertions(ctx: PostTestHookContext): QualityCheckResult[] {
+  const results: QualityCheckResult[] = [];
+  const findFile = (predicate: (path: string) => boolean) =>
+    ctx.generatedFiles.find((f) => predicate(f.path));
+
+  // build.gradle.kts contains MobileSync dependency
+  const gradleFile = findFile((p) => p.endsWith('app/build.gradle.kts'));
+  results.push({
+    name: 'structural:mobilesync-dep',
+    passed: !!gradleFile && /com\.salesforce\.mobilesdk:MobileSync:13\./.test(gradleFile.content),
+    message: gradleFile
+      ? 'app/build.gradle.kts: MobileSync 13.x dependency check'
+      : 'app/build.gradle.kts not found in generated output',
+    severity: 'error',
+  });
+
+  // AndroidManifest.xml has android:name=".MainApplication"
+  const manifest = findFile((p) => p.endsWith('app/src/main/AndroidManifest.xml'));
+  results.push({
+    name: 'structural:manifest-application-name',
+    passed: !!manifest && /android:name="\.MainApplication"/.test(manifest.content),
+    message: manifest
+      ? 'AndroidManifest.xml: android:name=".MainApplication" check'
+      : 'AndroidManifest.xml not found in generated output',
+    severity: 'error',
+  });
+
+  // MainApplication.kt exists and calls initNative
+  const mainApp = findFile((p) => /MainApplication\.kt$/.test(p));
+  results.push({
+    name: 'structural:main-application-init-native',
+    passed: !!mainApp && /MobileSyncSDKManager\.initNative\s*\(/.test(mainApp.content),
+    message: mainApp
+      ? 'MainApplication.kt: MobileSyncSDKManager.initNative() check'
+      : 'MainApplication.kt not found in generated output',
+    severity: 'error',
+  });
+
+  // MainActivity.kt extends SalesforceActivity
+  const mainAct = findFile((p) => /MainActivity\.kt$/.test(p));
+  results.push({
+    name: 'structural:main-activity-superclass',
+    passed: !!mainAct && /:\s*SalesforceActivity\s*\(\s*\)/.test(mainAct.content),
+    message: mainAct
+      ? 'MainActivity.kt: extends SalesforceActivity check'
+      : 'MainActivity.kt not found in generated output',
+    severity: 'error',
+  });
+
+  // bootconfig.xml exists with required entries
+  const bootconfig = findFile((p) => p.endsWith('res/values/bootconfig.xml'));
+  const bootconfigOk =
+    !!bootconfig &&
+    /<string\s+name="remoteAccessConsumerKey">/.test(bootconfig.content) &&
+    /<string\s+name="oauthRedirectURI">/.test(bootconfig.content);
+  results.push({
+    name: 'structural:bootconfig',
+    passed: bootconfigOk,
+    message: bootconfig
+      ? 'bootconfig.xml: remoteAccessConsumerKey + oauthRedirectURI check'
+      : 'bootconfig.xml not found in generated output',
+    severity: 'error',
+  });
+
+  // servers.xml exists with a <server element
+  const servers = findFile((p) => p.endsWith('res/xml/servers.xml'));
+  results.push({
+    name: 'structural:servers',
+    passed: !!servers && /<server\b/.test(servers.content),
+    message: servers
+      ? 'servers.xml: <server> element check'
+      : 'servers.xml not found in generated output',
+    severity: 'error',
+  });
 
   return results;
 }
