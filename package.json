@@ -13,7 +13,9 @@
   },
   "devDependencies": {
     "@sfdc-internal/adk-eval": "^2.122.1",
+    "@types/node": "^20.0.0",
+    "langsmith": "^0.5.26",
     "typescript": "^5.4.0",
-    "@types/node": "^20.0.0"
+    "vitest": "^3.2.4"
   }
 }

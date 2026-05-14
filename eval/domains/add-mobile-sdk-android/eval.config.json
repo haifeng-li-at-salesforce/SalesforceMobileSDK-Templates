@@ -1,8 +1,9 @@
 {
   "domain": "add-mobile-sdk-android",
-  "type": "code-fix",
+  "type": "knowledge",
   "protocols": ["baseline", "skill"],
   "surfaces": ["vibes"],
+  "skipDeployValidation": true,
   "hooks": {
     "preTest": "hooks/pre-test.ts",
     "postTest": "hooks/post-test.ts"
