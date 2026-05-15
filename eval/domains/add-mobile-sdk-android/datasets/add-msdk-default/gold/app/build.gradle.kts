@@ -5,7 +5,6 @@ plugins {
 
 android {
     namespace = "com.example.minapp"
-
     compileSdk = 36
 
     defaultConfig {
@@ -18,6 +17,11 @@ android {
 
     buildTypes {
         debug { }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -36,11 +40,6 @@ android {
             )
         }
     }
-}
-
-repositories {
-    google()
-    mavenCentral()
 }
 
 dependencies {

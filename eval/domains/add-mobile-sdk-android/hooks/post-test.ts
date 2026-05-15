@@ -192,7 +192,7 @@ function checkStructuralAssertions(ctx: PostTestHookContext): QualityCheckResult
   results.push(
     assertion(
       'structural:main-application-init-native',
-      'app/src/main/kotlin/com/example/minapp/MainApplication.kt',
+      'app/src/main/java/com/example/minapp/MainApplication.kt',
       (p) => /MainApplication\.kt$/.test(p),
       (c) => /MobileSyncSDKManager\.initNative\s*\(/.test(c),
       'MobileSyncSDKManager.initNative() check',
@@ -203,7 +203,7 @@ function checkStructuralAssertions(ctx: PostTestHookContext): QualityCheckResult
   results.push(
     assertion(
       'structural:main-activity-superclass',
-      'app/src/main/kotlin/com/example/minapp/MainActivity.kt',
+      'app/src/main/java/com/example/minapp/MainActivity.kt',
       (p) => /MainActivity\.kt$/.test(p),
       (c) => /:\s*SalesforceActivity\s*\(\s*\)/.test(c),
       'extends SalesforceActivity check',
