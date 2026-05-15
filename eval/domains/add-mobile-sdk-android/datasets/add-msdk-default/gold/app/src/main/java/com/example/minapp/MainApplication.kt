@@ -1,11 +1,11 @@
 package com.example.minapp
 
 import android.app.Application
-import com.salesforce.androidsdk.mobilesync.app.MobileSyncSDKManager
+import com.salesforce.androidsdk.app.SalesforceSDKManager
 
 class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        MobileSyncSDKManager.initNative(applicationContext, MainActivity::class.java)
+        SalesforceSDKManager.initNative(applicationContext, MainActivity::class.java)
     }
 }

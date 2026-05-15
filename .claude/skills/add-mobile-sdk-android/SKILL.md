@@ -5,11 +5,13 @@ description: Add Salesforce Mobile SDK to an existing Android Kotlin application
 
 # Add Salesforce Mobile SDK to an Android Kotlin App
 
-This skill integrates the Salesforce Mobile SDK into an existing Android Kotlin application, wiring up authentication so users are prompted to log in to Salesforce when the app launches.
+This skill integrates the Salesforce Mobile SDK Core into an existing Android Kotlin application, wiring up authentication so users are prompted to log in to Salesforce when the app launches.
+
+This is the *base* SDK skill — it brings in OAuth login and REST only. To add the encrypted local database, run `add-smartstore-android` after this. To add cloud data sync, run `add-mobilesync-android` after SmartStore.
 
 ## What This Skill Does
 
-1. Adds the `MobileSyncSDKManager` dependency to `app/build.gradle.kts`
+1. Adds the `SalesforceSDK` (Mobile SDK Core) dependency to `app/build.gradle.kts`
 2. Creates `MainApplication.kt` — initializes the SDK on startup
 3. Updates `AndroidManifest.xml` to declare `MainApplication` and use the SDK login theme
 4. Creates `bootconfig.xml` with OAuth configuration
@@ -29,11 +31,11 @@ Before starting, ask the user for:
 
 ## Step 1: Add the SDK Dependency
 
-In `app/build.gradle.kts`, add `MobileSyncSDKManager` via Maven Central. Using `MobileSync` as the single dependency pulls in `SmartStore` and `SalesforceSDKCore` transitively.
+In `app/build.gradle.kts`, add the `SalesforceSDK` artifact (Mobile SDK Core) via Maven Central:
 
 ```kotlin
 dependencies {
-    implementation("com.salesforce.mobilesdk:MobileSync:13.2.0")
+    implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")
 }
 ```
 
@@ -73,7 +75,7 @@ kotlin {
 
 Sync Gradle after editing.
 
-> **Adding SmartStore or MobileSync later?** The `MobileSync` artifact already includes both. There is no separate `SalesforceSDKCore`-only artifact needed for the basic SDK — start with `MobileSync` and stay on it.
+> **Adding SmartStore or MobileSync later?** Those are separate skills (`add-smartstore-android`, `add-mobilesync-android`) that swap the artifact and the SDK manager class. Don't pre-emptively pull them in here.
 
 ---
 
@@ -85,17 +87,17 @@ Create `MainApplication.kt` in the app's main package (same directory as `MainAc
 package <AppPackage>
 
 import android.app.Application
-import com.salesforce.androidsdk.mobilesync.app.MobileSyncSDKManager
+import com.salesforce.androidsdk.app.SalesforceSDKManager
 
 class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
-        MobileSyncSDKManager.initNative(applicationContext, MainActivity::class.java)
+        SalesforceSDKManager.initNative(applicationContext, MainActivity::class.java)
     }
 }
 ```
 
-`MobileSyncSDKManager.initNative()` must be called before any SDK class is used. It registers the SDK with the Android system and wires up the OAuth login flow, directing the user to `MainActivity` after successful authentication.
+`SalesforceSDKManager.initNative()` must be called before any SDK class is used. It registers the SDK with the Android system and wires up the OAuth login flow, directing the user to `MainActivity` after successful authentication.
 
 ---
 
@@ -213,8 +215,8 @@ Run on an emulator — the Salesforce login screen should appear on first launch
 
 ## Checklist
 
-- [ ] `MobileSync` dependency added to `app/build.gradle.kts`
-- [ ] `MainApplication.kt` created and calls `MobileSyncSDKManager.initNative()`
+- [ ] `SalesforceSDK` dependency added to `app/build.gradle.kts`
+- [ ] `MainApplication.kt` created and calls `SalesforceSDKManager.initNative()`
 - [ ] `android:name=".MainApplication"` set in `AndroidManifest.xml`
 - [ ] `MainActivity` extends `SalesforceActivity`
 - [ ] `bootconfig.xml` created with consumer key and callback URL
@@ -227,14 +229,14 @@ Run on an emulator — the Salesforce login screen should appear on first launch
 
 ## Troubleshooting
 
-**Build error: `Unresolved reference: MobileSyncSDKManager`**
-The `MobileSync` dependency is not added or Gradle sync didn't complete. Add the dependency and sync.
+**Build error: `Unresolved reference: SalesforceSDKManager`**
+The `SalesforceSDK` dependency is not added or Gradle sync didn't complete. Add the dependency and sync.
 
 **Login screen does not appear**
-Verify `android:name=".MainApplication"` is set in the `<application>` tag and `MobileSyncSDKManager.initNative()` is called in `onCreate()`.
+Verify `android:name=".MainApplication"` is set in the `<application>` tag and `SalesforceSDKManager.initNative()` is called in `onCreate()`.
 
 **`Cannot find symbol SalesforceActivity`**
-The `MobileSync` artifact wasn't synced. Run `./gradlew assembleDebug` to force dependency resolution.
+The `SalesforceSDK` artifact wasn't synced. Run `./gradlew assembleDebug` to force dependency resolution.
 
 **Build error: `aidl` or `renderScript` feature not found**
 These features require `buildFeatures { aidl = true; renderScript = true }` in the `android` block.
