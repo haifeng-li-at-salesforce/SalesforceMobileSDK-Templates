@@ -23,11 +23,12 @@ This plan touches a small number of files in narrow ways. No new modules.
 **Modified:**
 - `.env.template` — comment + variable hint for `VIBES_SKILLS_DIR`.
 - `eval/domains/add-mobile-sdk-android/eval.config.json` — `expectedInvocations[0].name`.
-- `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts` — switch dep to `MobileSync:13.2.0`.
-- `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt` — switch to `MobileSyncSDKManager`.
 - `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/build.gradle.kts` — AGP 9.1.1, Kotlin 2.3.20.
 - `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/gradle/wrapper/gradle-wrapper.properties` — Gradle 9.4.1.
 - `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/gradle.properties` — three AGP-9 compatibility flags.
+
+**Modified by Commit A's conflict resolution (already in-tree after Task 2):**
+- `skills/android-mobile-sdk/SKILL.md` — Add-Mobile-SDK scenario edited to teach `SalesforceSDK:13.2.0` + `SalesforceSDKManager` (preserves `8d6bf00`'s base-SDK intent).
 
 **Deleted (via rename):**
 - `eval/domains/add-mobile-sdk-android/CONTRIBUTING.md` — replaced by `eval/CONTRIBUTING.md`.
@@ -90,58 +91,154 @@ If any are missing, the eval iteration loop (Task 6) will fail at env precheck �
 
 ---
 
-## Task 2: Commit A — `git merge dev`
+## Task 2: Commit A — `git merge dev` (with one conflict resolution)
 
-**Files:** none authored by hand. Merge brings deletions and additions from `dev`.
+**Files affected by intentional conflict resolution:**
+- Delete: `.claude/skills/add-mobile-sdk-android/SKILL.md` (accept dev's delete)
+- Modify: `skills/android-mobile-sdk/SKILL.md` (port `8d6bf00`'s base-SDK intent into the consolidated skill's Add-Mobile-SDK scenario)
+
+Revised 2026-05-16: first attempt surfaced a `modify/delete` conflict on `.claude/skills/add-mobile-sdk-android/SKILL.md`. Branch `8d6bf00` modified the skill to teach base SDK only (`SalesforceSDK:13.2.0` + `SalesforceSDKManager`); dev deleted the file as part of consolidation. Branch intent wins. The plan resolves the conflict by porting `8d6bf00`'s teaching into the consolidated skill on dev.
 
 - [ ] **Step 1: Run the merge**
 
-Run: `git merge dev`
+Run: `git merge dev 2>&1`
 
-Expected: a successful merge commit. Exit code 0. Output ends with something like:
+Expected: exit code 1 with `CONFLICT (modify/delete): .claude/skills/add-mobile-sdk-android/SKILL.md deleted in dev and modified in HEAD.`
+
+If conflicts surface on **any other path**, abort with `git merge --abort` and escalate. No improvising.
+
+- [ ] **Step 2: Confirm only the expected conflict**
+
+Run: `git status | grep -i "unmerged\|conflict\|deleted by"`
+Expected: a single unmerged path: `deleted by them: .claude/skills/add-mobile-sdk-android/SKILL.md`.
+
+If anything else is unmerged: `git merge --abort` and escalate.
+
+- [ ] **Step 3: Accept dev's delete**
+
+Run: `git rm .claude/skills/add-mobile-sdk-android/SKILL.md`
+Expected: file removed; the conflict is resolved on this path.
+
+- [ ] **Step 4: Patch `skills/android-mobile-sdk/SKILL.md` Add-Mobile-SDK scenario to teach base SDK only**
+
+Open `skills/android-mobile-sdk/SKILL.md` and locate the section between `<a name="add-mobile-sdk"></a>` and `<a name="add-smartstore"></a>`.
+
+Apply the following edits to that section only — leave the Create-New-App, SmartStore, MobileSync, and Biometric scenarios untouched:
+
+a) The opening paragraph after the Step 1 heading currently reads (approximately):
+
 ```
-Auto-merging CLAUDE.md
-Merge made by the 'ort' strategy.
- ... files changed ...
+In `app/build.gradle.kts`, add `MobileSyncSDKManager`. Using `MobileSync` as the single dependency pulls in `SmartStore` and `SalesforceSDKCore` transitively.
 ```
 
-If the output contains `CONFLICT (`, abort and escalate:
-```bash
-git merge --abort
-```
-Stop and surface to user. **Do not improvise conflict resolution.**
+Replace with:
 
-- [ ] **Step 2: Verify the new skill layout exists**
+```
+In `app/build.gradle.kts`, add the `SalesforceSDK` artifact (Mobile SDK Core) via Maven Central:
+```
+
+b) The dependency block currently reads:
+
+```kotlin
+dependencies {
+    implementation("com.salesforce.mobilesdk:MobileSync:13.2.0")
+}
+```
+
+Replace with:
+
+```kotlin
+dependencies {
+    implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")
+}
+```
+
+c) Locate the import line in the `MainApplication.kt` example:
+
+```kotlin
+import com.salesforce.androidsdk.mobilesync.app.MobileSyncSDKManager
+```
+
+Replace with:
+
+```kotlin
+import com.salesforce.androidsdk.app.SalesforceSDKManager
+```
+
+d) In the same `MainApplication.kt` example, replace the `initNative` call:
+
+```kotlin
+        MobileSyncSDKManager.initNative(applicationContext, MainActivity::class.java)
+```
+
+with:
+
+```kotlin
+        SalesforceSDKManager.initNative(applicationContext, MainActivity::class.java)
+```
+
+e) Locate the prose paragraph immediately after the `MainApplication.kt` example. It currently mentions `MobileSyncSDKManager.initNative()`. Change `MobileSyncSDKManager` to `SalesforceSDKManager` in that paragraph.
+
+f) Add this clarifying note immediately after the `MainApplication.kt` paragraph (before "Step 3" heading):
+
+```
+> **Adding SmartStore or MobileSync later?** Those are separate scenarios in this same skill (Section: Add SmartStore / Add MobileSync). They swap the dependency artifact and the SDK manager class. Don't pre-emptively pull them in here — start with `SalesforceSDK` and stay on it for the base authentication scenario.
+```
+
+g) In the section's checklist (near the end of the Add-Mobile-SDK section, before the `<a name="add-smartstore">` marker), update:
+
+```
+- [ ] `MobileSync` dependency added to `app/build.gradle.kts`
+- [ ] `MainApplication.kt` created and calls `MobileSyncSDKManager.initNative()`
+```
+
+to:
+
+```
+- [ ] `SalesforceSDK` dependency added to `app/build.gradle.kts`
+- [ ] `MainApplication.kt` created and calls `SalesforceSDKManager.initNative()`
+```
+
+- [ ] **Step 5: Stage the patched skill**
+
+Run: `git add skills/android-mobile-sdk/SKILL.md`
+
+- [ ] **Step 6: Verify staged changes**
+
+Run: `git status`
+Expected:
+- `Changes to be committed:` lists `deleted: .claude/skills/add-mobile-sdk-android/SKILL.md` and `modified: skills/android-mobile-sdk/SKILL.md`, plus all the dev-side adds/deletes/mods that auto-resolved.
+- `Unmerged paths:` empty (or absent).
+
+Run: `git diff --cached skills/android-mobile-sdk/SKILL.md | head -80`
+Expected: shows the Add-Mobile-SDK scenario edits. Spot-check that no other section was touched.
+
+- [ ] **Step 7: Complete the merge**
+
+Run: `git commit --no-edit`
+
+(`git commit` with no `-m` and no edits invoked uses the default merge message git pre-staged: `Merge branch 'dev' into ben/W-22453398-eval-onboarding`. We use `--no-edit` to avoid opening an editor.)
+
+Expected: a merge commit lands. `git log --oneline -3` first line starts with `Merge branch 'dev'`.
+
+- [ ] **Step 8: Post-merge validation**
 
 Run:
 ```bash
-ls skills/
 ls skills/android-mobile-sdk/SKILL.md
-ls skills/ios-mobile-sdk/SKILL.md
+grep -c "SalesforceSDK:13.2.0" skills/android-mobile-sdk/SKILL.md
+grep -c "MobileSync:13.2.0" skills/android-mobile-sdk/SKILL.md
+ls .claude/skills/add-mobile-sdk-android 2>&1
+ls eval/domains/add-mobile-sdk-android/
+grep "com.android.tools.build:gradle:" AndroidNativeKotlinTemplate/build.gradle.kts
 ```
-Expected: `skills/` lists `README.md`, `android-mobile-sdk`, `ios-mobile-sdk`. The two `SKILL.md` paths exist.
-
-- [ ] **Step 3: Verify the old standalone skill dir is gone**
-
-Run: `ls .claude/skills/add-mobile-sdk-android 2>&1`
-Expected: `ls: .claude/skills/add-mobile-sdk-android: No such file or directory`.
-
-- [ ] **Step 4: Verify the eval directory is intact**
-
-Run: `ls eval/domains/add-mobile-sdk-android/`
-Expected: lists `CONTRIBUTING.md`, `datasets`, `eval.config.json`, `hooks`.
-
-- [ ] **Step 5: Verify AGP toolchain on dev's template**
-
-Run: `grep "com.android.tools.build:gradle:" AndroidNativeKotlinTemplate/build.gradle.kts`
-Expected: `classpath("com.android.tools.build:gradle:9.1.1")`.
-
-- [ ] **Step 6: Confirm the merge commit exists; do NOT amend or push yet**
-
-Run: `git log --oneline -3`
-Expected first line is a merge commit message starting with `Merge branch 'dev'`.
-
-The merge itself is Commit A. No additional `git commit` is needed.
+Expected:
+- The skill exists.
+- `SalesforceSDK:13.2.0` count is at least 1 (the patched Add-SDK scenario).
+- `MobileSync:13.2.0` count remains > 0 — the **MobileSync** scenario in the same skill still teaches MobileSync, that's correct. We only changed the Add-Mobile-SDK scenario. If the count is 0, you over-replaced; revert and redo Step 4 more carefully.
+- `.claude/skills/add-mobile-sdk-android` errors with "No such file or directory".
+- eval domain still lists `CONTRIBUTING.md`, `datasets`, `eval.config.json`, `hooks`.
+- AGP classpath shows `9.1.1`.
 
 ---
 
@@ -251,96 +348,32 @@ and
 
 ---
 
-## Task 5: Rewrite gold files to match the consolidated skill
+## Task 5: Verify gold files (and add `strings.xml`)
 
 **Files:**
-- Modify: `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts`
-- Modify: `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt`
+- Verify (no change): `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts`
+- Verify (no change): `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt`
+- Verify (no change): `gold/app/src/main/AndroidManifest.xml`, `bootconfig.xml`, `servers.xml`, `MainActivity.kt`
 - Create: `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/res/values/strings.xml`
 
-The other gold files (`AndroidManifest.xml`, `bootconfig.xml`, `servers.xml`, `MainActivity.kt`) already match — leave alone.
+Revised 2026-05-16: the original plan was to rewrite gold to match `MobileSync:13.2.0` + `MobileSyncSDKManager`. After Task 2's conflict resolution preserved `8d6bf00`'s base-SDK intent, the consolidated skill's Add-Mobile-SDK scenario teaches `SalesforceSDK:13.2.0` + `SalesforceSDKManager` — which is what the existing gold already says. So no rewrites are needed; only the new `strings.xml` is added.
 
-- [ ] **Step 1: Rewrite `gold/app/build.gradle.kts`**
+- [ ] **Step 1: Verify existing gold matches the patched skill**
 
-Full file contents:
-
-```kotlin
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.android")
-}
-
-android {
-    namespace = "com.example.minapp"
-    compileSdk = 36
-
-    defaultConfig {
-        applicationId = "com.example.minapp"
-        minSdk = 28
-        targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
-    }
-
-    buildTypes {
-        debug { }
-    }
-
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    buildFeatures {
-        aidl = true
-        renderScript = true
-        buildConfig = true
-    }
-
-    packaging {
-        resources {
-            excludes += setOf(
-                "META-INF/LICENSE",
-                "META-INF/LICENSE.txt",
-                "META-INF/DEPENDENCIES",
-                "META-INF/NOTICE"
-            )
-        }
-    }
-}
-
-dependencies {
-    implementation("com.salesforce.mobilesdk:MobileSync:13.2.0")
-}
-
-kotlin {
-    jvmToolchain(17)
-}
+Run:
+```bash
+grep "SalesforceSDK:13.2.0" eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts
+grep "SalesforceSDKManager" eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt
+grep "com.salesforce.androidsdk.app.SalesforceSDKManager" eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt
 ```
+Expected:
+- build.gradle.kts grep prints `implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")`.
+- MainApplication.kt SalesforceSDKManager grep prints both the import and the `initNative` call.
+- The `com.salesforce.androidsdk.app.SalesforceSDKManager` grep matches the import line.
 
-The change vs. existing gold: replaces `SalesforceSDK:13.2.0`, `core-ktx`, and `appcompat` with the single `MobileSync:13.2.0` dep that the skill teaches.
+If any of these three checks fails, the gold is not actually consistent with `8d6bf00`'s intent — stop and surface to user before continuing. We may need to align gold and skill before going further.
 
-- [ ] **Step 2: Rewrite `gold/app/src/main/java/com/example/minapp/MainApplication.kt`**
-
-Full file contents:
-
-```kotlin
-package com.example.minapp
-
-import android.app.Application
-import com.salesforce.androidsdk.mobilesync.app.MobileSyncSDKManager
-
-class MainApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        MobileSyncSDKManager.initNative(applicationContext, MainActivity::class.java)
-    }
-}
-```
-
-The change vs. existing gold: import + class switch from `SalesforceSDKManager` (in `com.salesforce.androidsdk.app`) to `MobileSyncSDKManager` (in `com.salesforce.androidsdk.mobilesync.app`).
-
-- [ ] **Step 3: Create `gold/app/src/main/res/values/strings.xml`**
+- [ ] **Step 2: Create `gold/app/src/main/res/values/strings.xml`**
 
 Full file contents:
 
@@ -351,20 +384,12 @@ Full file contents:
 </resources>
 ```
 
-- [ ] **Step 4: Verify the three gold changes**
+- [ ] **Step 3: Verify the new gold file**
 
-Run:
-```bash
-grep "MobileSync" eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts
-grep "MobileSyncSDKManager" eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt
-cat eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/res/values/strings.xml
-```
-Expected:
-- build.gradle.kts grep prints `implementation("com.salesforce.mobilesdk:MobileSync:13.2.0")`.
-- MainApplication.kt grep prints two lines (the import + the `initNative` call).
-- strings.xml prints the resource block.
+Run: `cat eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/res/values/strings.xml`
+Expected: the resource block above.
 
-- [ ] **Step 5: Do not commit yet.**
+- [ ] **Step 4: Do not commit yet.**
 
 ---
 
@@ -829,14 +854,14 @@ Expected non-iteration files (from Tasks 4–7):
 ```
 modified: .env.template
 modified: eval/domains/add-mobile-sdk-android/eval.config.json
-modified: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/build.gradle.kts
-modified: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/java/com/example/minapp/MainApplication.kt
 new file: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/app/src/main/res/values/strings.xml
 modified: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/build.gradle.kts
 modified: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/gradle.properties
 modified: eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/seed-data/gradle/wrapper/gradle-wrapper.properties
 renamed:  eval/domains/add-mobile-sdk-android/CONTRIBUTING.md -> eval/CONTRIBUTING.md
 ```
+
+(Note: `skills/android-mobile-sdk/SKILL.md` was edited as part of Commit A's conflict resolution and is already in-tree at this point — not a Commit B file.)
 
 Iteration may have added:
 - modifications to `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/prompt.md`
@@ -873,11 +898,13 @@ git add -A eval/domains/add-mobile-sdk-android
 
 The `-A` on the eval domain dir captures the rename (delete-old + add-new) for git's rename detection.
 
-- [ ] **Step 3: If skill edits are folding into Commit B (≤ 30 lines), stage them**
+- [ ] **Step 3: If iteration produced *additional* skill edits beyond the conflict-resolution patch, decide whether to fold them in**
+
+Note: the conflict-resolution edits to `skills/android-mobile-sdk/SKILL.md` from Task 2 are already in the merge commit (Commit A). This step only applies to **further** edits made during the Task 8 iteration loop.
 
 Run: `git diff skills/android-mobile-sdk/SKILL.md`
 
-If diff fits the "fold into B" criteria from Task 8 Step 5:
+If there is no diff, skip this step. If iteration produced ≤ 30 additional lines and the changes are coherent with the eval retarget:
 ```bash
 git add skills/android-mobile-sdk/SKILL.md
 ```

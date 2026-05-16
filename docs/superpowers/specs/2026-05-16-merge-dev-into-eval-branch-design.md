@@ -27,14 +27,27 @@ Two commits land on top of the current branch tip (`25e8899`):
 
 ### Commit A — `Merge branch 'dev' into ben/W-22453398-eval-onboarding`
 
-A plain `git merge dev` with no eval edits.
+A `git merge dev` that requires one intentional conflict resolution (revised 2026-05-16 after first attempt; original spec assumed clean auto-merge).
 
-Expected conflicts: none. The deletions on `dev` (the consolidated `.claude/skills/<consumer-skill>/` directories) auto-resolve against unchanged-on-branch files; the additions on `dev` (`skills/android-mobile-sdk/SKILL.md`, `skills/ios-mobile-sdk/SKILL.md`, `skills/README.md`, AGP 9 toolchain on `AndroidNativeKotlinTemplate`) appear cleanly. The branch has not touched any file `dev` modifies.
+Conflict surfaced: `.claude/skills/add-mobile-sdk-android/SKILL.md` is `modify/delete` — branch commit `8d6bf00` ("tweaked the skill and dataset for make it happy") modified the standalone skill while dev deleted it during consolidation. Branch intent wins: `8d6bf00` deliberately steered the Add-SDK skill toward **base SDK only** (`SalesforceSDK:13.2.0` + `SalesforceSDKManager`), framed as "this is the base; SmartStore and MobileSync are separate steps." The consolidated skill on dev contradicts this by teaching `MobileSync:13.2.0` + `MobileSyncSDKManager` (which transitively pulls everything) in its Add-Mobile-SDK scenario.
 
-If a real conflict surfaces: abort with `git merge --abort` and escalate. No improvising.
+Resolution:
+
+1. Accept dev's delete: `git rm .claude/skills/add-mobile-sdk-android/SKILL.md`. The standalone skill is gone.
+2. Patch `skills/android-mobile-sdk/SKILL.md` Add-Mobile-SDK section to mirror `8d6bf00`'s intent:
+   - Switch the dependency to `implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")`.
+   - Switch the manager to `SalesforceSDKManager` from `com.salesforce.androidsdk.app`.
+   - Add the framing: this scenario adds OAuth + REST only; SmartStore and MobileSync are separate scenarios within the same consolidated skill.
+   - Update the checklist accordingly.
+3. Stage both changes; complete the merge with the default merge message.
+
+This keeps Commit A as a single merge commit, but with intentional content for the conflict resolution. The other consumer-skill deletions (siblings of the consolidated set) auto-resolve cleanly, as do dev's additions (`skills/android-mobile-sdk/SKILL.md`, `skills/ios-mobile-sdk/SKILL.md`, `skills/README.md`, AGP 9 toolchain).
+
+If any *other* conflict surfaces during resolution: abort with `git merge --abort` and escalate. No improvising.
 
 Validation gates after Commit A:
-- `ls skills/` shows `android-mobile-sdk/`, `ios-mobile-sdk/`, `README.md`.
+- `ls skills/android-mobile-sdk/SKILL.md` exists, frontmatter `name: android-mobile-sdk`.
+- `grep "SalesforceSDK:13.2.0" skills/android-mobile-sdk/SKILL.md` matches the patched dependency line in the Add-Mobile-SDK section.
 - `ls .claude/skills/add-mobile-sdk-android/` errors ("no such file").
 - `eval/` directory is intact.
 - `AndroidNativeKotlinTemplate/build.gradle.kts` shows AGP `9.1.1`.
@@ -77,35 +90,9 @@ The `domain` field stays `add-mobile-sdk-android`. Domain name is the eval's ide
 
 ### `eval/domains/add-mobile-sdk-android/datasets/add-msdk-default/gold/`
 
-Rewrite to match what the consolidated skill's "Add Mobile SDK" scenario teaches verbatim.
+Revised 2026-05-16: the original plan was to rewrite gold to `MobileSync:13.2.0` + `MobileSyncSDKManager`, but Commit A's conflict resolution preserved `8d6bf00`'s intent (Add-SDK = base only). After the merge, the consolidated skill teaches `SalesforceSDK:13.2.0` + `SalesforceSDKManager`, which is what the current gold already says. **No changes needed to existing gold files.**
 
-`gold/app/build.gradle.kts`:
-
-```diff
- dependencies {
--    implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")
--    implementation("androidx.core:core-ktx:1.13.1")
--    implementation("androidx.appcompat:appcompat:1.7.0")
-+    implementation("com.salesforce.mobilesdk:MobileSync:13.2.0")
- }
-```
-
-`gold/app/src/main/java/com/example/minapp/MainApplication.kt`:
-
-```diff
--import com.salesforce.androidsdk.app.SalesforceSDKManager
-+import com.salesforce.androidsdk.mobilesync.app.MobileSyncSDKManager
-
- class MainApplication : Application() {
-     override fun onCreate() {
-         super.onCreate()
--        SalesforceSDKManager.initNative(applicationContext, MainActivity::class.java)
-+        MobileSyncSDKManager.initNative(applicationContext, MainActivity::class.java)
-     }
- }
-```
-
-Gold files unchanged: `AndroidManifest.xml`, `bootconfig.xml`, `servers.xml`, `MainActivity.kt`.
+`gold/app/build.gradle.kts`, `gold/app/src/main/java/com/example/minapp/MainApplication.kt`, `AndroidManifest.xml`, `bootconfig.xml`, `servers.xml`, and `MainActivity.kt` all stay as-is.
 
 Add a new gold file for parity with what the skill writes: `gold/app/src/main/res/values/strings.xml` with `<string name="app_name">minapp</string>`.
 
