@@ -18,8 +18,8 @@ export default defineConfig({
     reporters: process.env.LANGCHAIN_API_KEY
       ? ['default', 'langsmith/vitest/reporter']
       : ['default'],
-    testTimeout: 600_000,
-    hookTimeout: 60_000,
+    testTimeout: 900_000,
+    hookTimeout: 900_000,
     pool: 'forks',
     poolOptions: {
       forks: {

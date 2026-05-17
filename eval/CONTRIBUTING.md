@@ -1,10 +1,23 @@
-# Contributing to the `add-mobile-sdk-android` Eval Domain
+# Contributing to the Eval Suite
 
-This domain measures whether the `add-mobile-sdk-android` skill (at
-`.claude/skills/add-mobile-sdk-android/SKILL.md`) produces a working
-Mobile SDK integration when invoked by an agent. Pass/fail is decided by
-`hooks/post-test.ts`: structural assertions on the generated files plus
-a real `./gradlew assembleDebug` in the agent's output directory.
+This directory hosts evaluation domains for skills shipped from this repo. Each
+domain measures whether a target skill produces the right output when invoked
+by an agent. Pass/fail is decided by the domain's `hooks/post-test.ts`.
+
+## Domain layout
+
+Domains live under `eval/domains/<domain-name>/`. Today there is one:
+
+- `add-mobile-sdk-android` — measures the **Add Mobile SDK** scenario inside
+  the consolidated `skills/android-mobile-sdk` skill. It transforms an existing
+  Kotlin Android app into one with Salesforce Mobile SDK authentication wired
+  up. Pass/fail is `./gradlew assembleDebug` succeeding in the agent's
+  output directory.
+
+A new domain is created by adding a sibling directory with the same shape:
+`eval.config.json`, `hooks/{pre,post}-test.ts`, and one or more
+`datasets/<case-name>/` directories each containing `prompt.md`, `seed-data/`,
+and (optionally) `gold/`.
 
 ---
 
@@ -48,13 +61,13 @@ You'll need:
 **Tell adk-eval where this repo's skills and domains live.**
 Set both as absolute paths in `.env`:
 
-- `VIBES_SKILLS_DIR` → `<repo>/.claude/skills`
+- `VIBES_SKILLS_DIR` → `<repo>/skills` (where `android-mobile-sdk/SKILL.md` lives)
 - `EVAL_DOMAINS_ROOT` → `<repo>/eval/domains`
 
 Example, if you cloned this repo to `~/work/SalesforceMobileSDK-Templates`:
 
 ```
-VIBES_SKILLS_DIR=/Users/yourname/work/SalesforceMobileSDK-Templates/.claude/skills
+VIBES_SKILLS_DIR=/Users/yourname/work/SalesforceMobileSDK-Templates/skills
 EVAL_DOMAINS_ROOT=/Users/yourname/work/SalesforceMobileSDK-Templates/eval/domains
 ```
 
@@ -72,19 +85,33 @@ npm run eval:skill      # agent with the skill loaded
 npm run eval:both       # both, sequentially
 ```
 
+## Choosing the model
+
+`npm run eval:skill` runs against the Vibes/AFV surface. The model used by the
+agent inside Vibes is selected by `VIBES_MODEL` in `.env`:
+
+- Unset / absent → default GPT-5
+- `VIBES_MODEL=claude-45-sonnet` → Claude 4.5 Sonnet
+
+Note: `EINSTEIN_MODEL` does NOT control the Vibes-surface model — it's used by
+other ADK paths. Editing it has no effect on `npm run eval:skill`.
+
+When changing eval content (gold, seed, prompt, skill), validate against both
+GPT-5 and Sonnet before considering the change shipped.
+
 ---
 
-## 1. What this evaluates
+## 1. What the `add-mobile-sdk-android` domain evaluates
 
 The skill modifies an existing Kotlin Android app to integrate Salesforce
-Mobile SDK: edits `build.gradle.kts`, `AndroidManifest.xml`,
+Mobile SDK: edits `app/build.gradle.kts`, `AndroidManifest.xml`, and
 `MainActivity.kt`; creates `MainApplication.kt`, `bootconfig.xml`,
-`servers.xml`. "Good" means: the resulting app builds (`./gradlew
-assembleDebug` succeeds) and the generated files contain the right MSDK
-plumbing.
+`servers.xml`, and `strings.xml`. "Good" means: the resulting app builds
+(`./gradlew assembleDebug` succeeds).
 
-The pass/fail signal lives in the post-test hook. The gold tree is for
-human reviewers and similarity scoring; it isn't the source of truth.
+The pass/fail signal lives in `eval/domains/add-mobile-sdk-android/hooks/post-test.ts`.
+The gold tree is for human reviewers and similarity scoring; it isn't
+the source of truth and is NOT enforced by the post-test hook today.
 
 ## 2. Anatomy of a case
 
@@ -100,8 +127,8 @@ Each case lives in `datasets/<case-name>/` and has these parts:
   your seed builds before treating it as a fixture: `cd seed-data &&
   ./gradlew assembleDebug`.**
 - **`gold/`** — reference "after" files for similarity scoring and human
-  diff review. You don't need gold files for things the post-test hook
-  fully covers, but they help debug regressions.
+  diff review. The post-test hook does not enforce gold-file matching —
+  a build that passes but diverges from gold is still a pass.
 
 When to add a case-specific check vs. extend the shared hook: if the
 check applies to *all* cases for this skill, put it in `hooks/post-test.ts`.
@@ -140,19 +167,19 @@ patterns for that are TBD until the second case lands.
 
 1. `cp -r eval/domains/add-mobile-sdk-android eval/domains/add-mobile-sdk-ios`
 2. Update `eval.config.json` `domain` and `expectedInvocations` names.
+   For iOS the skill name is `ios-mobile-sdk`.
 3. Replace `seed-data/` with a minimal Xcode project (a `Podfile`, an
    `AppDelegate.swift`, a `.xcodeproj` directory, or use Swift Package
    Manager — match whatever the iOS skill expects).
 4. Replace `gold/` with the iOS "after" files (`Podfile`,
    `AppDelegate.swift`, `Info.plist`).
 5. Rewrite `hooks/post-test.ts`:
-   - Tier 1: structural checks for `Podfile` / SPM manifest / Swift files.
-   - Tier 2: replace `./gradlew assembleDebug` with
+   - Replace `./gradlew assembleDebug` with
      `xcodebuild -project ... -scheme ... build` (or `swift build`).
    - Update env precheck: Xcode CLI tools instead of JDK + Android SDK.
 6. Add an entry in the root `package.json` scripts:
    `"eval:ios:skill": "adk-eval --domain add-mobile-sdk-ios --protocol skill"`.
-7. Author a fresh `CONTRIBUTING.md` for the new domain.
+7. Add a section to this CONTRIBUTING.md describing the new domain.
 
 ## 4. Running locally
 
@@ -203,6 +230,8 @@ ground truth without reviewing it. The post-test hook is the validator.
   `compile:assembleDebug` fails because `ANDROID_HOME` is unset, the
   skill is innocent. The env precheck should catch this; if it doesn't,
   fix the precheck.
+- **Editing `EINSTEIN_MODEL` to switch Vibes-surface model** — wrong
+  knob; use `VIBES_MODEL`.
 
 ## 7. Where to look when something's wrong
 
@@ -212,6 +241,6 @@ ground truth without reviewing it. The post-test hook is the validator.
 - **The captured `assembleDebug` output** — the post-test hook attaches
   the last 50 lines of build output to the `compile:assembleDebug`
   assertion message. Check the failing assertion message in LangSmith.
-- **Structural assertion names** — they're greppable and stable. If
-  `structural:mobilesync-dep` fails, the skill didn't add the
-  dependency line in `app/build.gradle.kts`.
+- **Pre-test warnings in stdout** — `hooks/pre-test.ts` warns about
+  missing seed files or prompt keywords. These are warnings, not
+  failures, but they almost always foretell a downstream failure.

@@ -159,7 +159,9 @@ Now proceed to the [Add Mobile SDK](#add-mobile-sdk) section below to create the
 <a name="add-mobile-sdk"></a>
 ## Add Mobile SDK
 
-This section integrates the Salesforce Mobile SDK into an existing Android Kotlin application, wiring up authentication so users are prompted to log in to Salesforce when the app launches.
+This section integrates the Salesforce Mobile SDK into an **existing** Android Kotlin application, wiring up authentication so users are prompted to log in to Salesforce when the app launches.
+
+> **Important — do not recreate Gradle scaffolding.** The app already has a working Gradle wrapper, `gradle.properties`, `settings.gradle.kts`, and root `build.gradle.kts`. Do **not** overwrite those files. The instructions below only modify `app/build.gradle.kts`, `AndroidManifest.xml`, and `MainActivity.kt`, and create `MainApplication.kt`, `bootconfig.xml`, `servers.xml`, and `strings.xml`. If you find yourself about to write a `gradle-wrapper.properties` or root `build.gradle.kts`, stop — you're confusing this scenario with **Create New App**.
 
 ### Prerequisites
 
@@ -174,11 +176,14 @@ Before starting, gather:
 
 This scenario adds **Salesforce Mobile SDK Core only** — OAuth login and REST. Adding SmartStore (encrypted local database) or MobileSync (cloud data sync) is covered by the dedicated scenarios later in this skill; do not pre-emptively pull them in here.
 
-In `app/build.gradle.kts`, add the `SalesforceSDK` artifact (Mobile SDK Core) via Maven Central:
+In `app/build.gradle.kts`, **add** the `SalesforceSDK` artifact (Mobile SDK Core) via Maven Central. Don't remove existing dependencies the app already declares:
 
 ```kotlin
 dependencies {
     implementation("com.salesforce.mobilesdk:SalesforceSDK:13.2.0")
+    // Required: SalesforceActivity (used in Step 7) extends AppCompatActivity.
+    // Keep the existing appcompat dependency if your app already has it, or add:
+    implementation("androidx.appcompat:appcompat:1.7.0")
 }
 ```
 

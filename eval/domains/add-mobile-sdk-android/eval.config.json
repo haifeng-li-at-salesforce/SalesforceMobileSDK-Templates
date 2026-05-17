@@ -9,6 +9,6 @@
     "postTest": "hooks/post-test.ts"
   },
   "expectedInvocations": [
-    { "name": "add-mobile-sdk-android", "type": "skill" }
+    { "name": "android-mobile-sdk", "type": "skill" }
   ]
 }
