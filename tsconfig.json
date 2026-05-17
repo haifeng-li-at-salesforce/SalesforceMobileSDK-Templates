@@ -11,5 +11,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["eval/**/*.ts"]
+  "include": ["skills-eval/**/*.ts"]
 }

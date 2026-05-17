@@ -6,7 +6,7 @@ by an agent. Pass/fail is decided by the domain's `hooks/post-test.ts`.
 
 ## Domain layout
 
-Domains live under `eval/domains/<domain-name>/`. Today there is one:
+Domains live under `skills-eval/domains/<domain-name>/`. Today there is one:
 
 - `add-mobile-sdk-android` — measures the **Add Mobile SDK** scenario inside
   the consolidated `skills/android-mobile-sdk` skill. It transforms an existing
@@ -62,13 +62,13 @@ You'll need:
 Set both as absolute paths in `.env`:
 
 - `VIBES_SKILLS_DIR` → `<repo>/skills` (where `android-mobile-sdk/SKILL.md` lives)
-- `EVAL_DOMAINS_ROOT` → `<repo>/eval/domains`
+- `EVAL_DOMAINS_ROOT` → `<repo>/skills-eval/domains`
 
 Example, if you cloned this repo to `~/work/SalesforceMobileSDK-Templates`:
 
 ```
 VIBES_SKILLS_DIR=/Users/yourname/work/SalesforceMobileSDK-Templates/skills
-EVAL_DOMAINS_ROOT=/Users/yourname/work/SalesforceMobileSDK-Templates/eval/domains
+EVAL_DOMAINS_ROOT=/Users/yourname/work/SalesforceMobileSDK-Templates/skills-eval/domains
 ```
 
 **Verify the env**
@@ -109,7 +109,7 @@ Mobile SDK: edits `app/build.gradle.kts`, `AndroidManifest.xml`, and
 `servers.xml`, and `strings.xml`. "Good" means: the resulting app builds
 (`./gradlew assembleDebug` succeeds).
 
-The pass/fail signal lives in `eval/domains/add-mobile-sdk-android/hooks/post-test.ts`.
+The pass/fail signal lives in `skills-eval/domains/add-mobile-sdk-android/hooks/post-test.ts`.
 The gold tree is for human reviewers and similarity scoring; it isn't
 the source of truth and is NOT enforced by the post-test hook today.
 
@@ -165,7 +165,7 @@ patterns for that are TBD until the second case lands.
 
 ### Recipe C: bootstrap a new domain (`add-mobile-sdk-ios`)
 
-1. `cp -r eval/domains/add-mobile-sdk-android eval/domains/add-mobile-sdk-ios`
+1. `cp -r skills-eval/domains/add-mobile-sdk-android skills-eval/domains/add-mobile-sdk-ios`
 2. Update `eval.config.json` `domain` and `expectedInvocations` names.
    For iOS the skill name is `ios-mobile-sdk`.
 3. Replace `seed-data/` with a minimal Xcode project (a `Podfile`, an
