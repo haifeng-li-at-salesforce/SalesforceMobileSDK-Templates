@@ -12,7 +12,7 @@ mistakes sections below for how to add domains, cases, or fix failing evals.
 
 Domains live under `skills-eval/domains/<domain-name>/`. Today there is one:
 
-- `add-mobile-sdk-android` — measures the **Add Mobile SDK** scenario inside
+- `mobile-sdk-android` — measures the **Add Mobile SDK** scenario inside
   the consolidated `skills/android-mobile-sdk` skill. It transforms an existing
   Kotlin Android app into one with Salesforce Mobile SDK authentication wired
   up. Pass/fail is `./gradlew assembleDebug` succeeding in the agent's
@@ -105,7 +105,7 @@ GPT-5 and Sonnet before considering the change shipped.
 
 ---
 
-## 1. What the `add-mobile-sdk-android` domain evaluates
+## 1. What the `mobile-sdk-android` domain evaluates
 
 The skill modifies an existing Kotlin Android app to integrate Salesforce
 Mobile SDK: edits `app/build.gradle.kts`, `AndroidManifest.xml`, and
@@ -113,7 +113,7 @@ Mobile SDK: edits `app/build.gradle.kts`, `AndroidManifest.xml`, and
 `servers.xml`, and `strings.xml`. "Good" means: the resulting app builds
 (`./gradlew assembleDebug` succeeds).
 
-The pass/fail signal lives in `skills-eval/domains/add-mobile-sdk-android/hooks/post-test.ts`.
+The pass/fail signal lives in `skills-eval/domains/mobile-sdk-android/hooks/post-test.ts`.
 The gold tree is for human reviewers and similarity scoring; it isn't
 the source of truth and is NOT enforced by the post-test hook today.
 
@@ -167,9 +167,9 @@ patterns for that are TBD until the second case lands.
    to `hooks/post-test.ts`.
 6. Commit.
 
-### Recipe C: bootstrap a new domain (`add-mobile-sdk-ios`)
+### Recipe C: bootstrap a new domain (`mobile-sdk-ios`)
 
-1. `cp -r skills-eval/domains/add-mobile-sdk-android skills-eval/domains/add-mobile-sdk-ios`
+1. `cp -r skills-eval/domains/mobile-sdk-android skills-eval/domains/mobile-sdk-ios`
 2. Update `eval.config.json` `domain` and `expectedInvocations` names.
    For iOS the skill name is `ios-mobile-sdk`.
 3. Replace `seed-data/` with a minimal Xcode project (a `Podfile`, an
@@ -182,7 +182,7 @@ patterns for that are TBD until the second case lands.
      `xcodebuild -project ... -scheme ... build` (or `swift build`).
    - Update env precheck: Xcode CLI tools instead of JDK + Android SDK.
 6. Add an entry in the root `package.json` scripts:
-   `"eval:ios:skill": "adk-eval --domain add-mobile-sdk-ios --protocol skill"`.
+   `"eval:ios:skill": "adk-eval --domain mobile-sdk-ios --protocol skill"`.
 7. Add a section to this CONTRIBUTING.md describing the new domain.
 
 ## 4. Running locally

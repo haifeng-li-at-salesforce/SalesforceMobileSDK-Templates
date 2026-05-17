@@ -1,5 +1,5 @@
 /**
- * postTest hook for the add-mobile-sdk-android domain.
+ * postTest hook for the mobile-sdk-android domain.
  *
  * Authoritative pass/fail.
  *   1. Env precheck (JDK, ANDROID_HOME, compileSdk platform).

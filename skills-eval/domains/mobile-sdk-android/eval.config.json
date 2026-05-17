@@ -1,5 +1,5 @@
 {
-  "domain": "add-mobile-sdk-android",
+  "domain": "mobile-sdk-android",
   "type": "knowledge",
   "protocols": ["baseline", "skill"],
   "surfaces": ["vibes"],

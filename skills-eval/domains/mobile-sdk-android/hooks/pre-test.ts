@@ -1,5 +1,5 @@
 /**
- * preTest hook for the add-mobile-sdk-android domain.
+ * preTest hook for the mobile-sdk-android domain.
  *
  * Logs context and warns on misconfigured cases. No side effects.
  */
@@ -26,8 +26,8 @@ const REQUIRED_PROMPT_KEYWORDS = [
 export default async function prepareAddMobileSdkAndroid(
   ctx: PreTestHookContext,
 ): Promise<void> {
-  console.log(`[add-mobile-sdk-android:preTest] ${ctx.testCaseName}`);
-  console.log(`[add-mobile-sdk-android:preTest] Domain dir: ${ctx.domainDir}`);
+  console.log(`[mobile-sdk-android:preTest] ${ctx.testCaseName}`);
+  console.log(`[mobile-sdk-android:preTest] Domain dir: ${ctx.domainDir}`);
 
   // Verify seed-data has a buildable starting point
   const caseDir = join(ctx.domainDir, 'datasets', ctx.testCaseName);
@@ -36,7 +36,7 @@ export default async function prepareAddMobileSdkAndroid(
     const full = join(seedDir, rel);
     if (!existsSync(full)) {
       console.warn(
-        `[add-mobile-sdk-android:preTest] Missing seed file: ${rel} ` +
+        `[mobile-sdk-android:preTest] Missing seed file: ${rel} ` +
           `(expected at ${full}). Case may fail to build.`,
       );
     }
@@ -47,11 +47,11 @@ export default async function prepareAddMobileSdkAndroid(
   const missing = REQUIRED_PROMPT_KEYWORDS.filter((kw) => !promptLower.includes(kw));
   if (missing.length > 0) {
     console.warn(
-      `[add-mobile-sdk-android:preTest] Prompt missing expected keywords: ` +
+      `[mobile-sdk-android:preTest] Prompt missing expected keywords: ` +
         missing.join(', ') +
         '. Skill may not have enough context to proceed without follow-up.',
     );
   }
 
-  console.log(`[add-mobile-sdk-android:preTest] ${ctx.testCaseName} ready`);
+  console.log(`[mobile-sdk-android:preTest] ${ctx.testCaseName} ready`);
 }

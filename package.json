@@ -7,8 +7,8 @@
     "eval:setup": "adk-eval --init",
     "eval:validate-env": "adk-eval --validate-env",
     "eval:download-vsix": "adk-eval --download-vsix",
-    "eval:baseline": "adk-eval --domain add-mobile-sdk-android --protocol baseline",
-    "eval:skill": "adk-eval --domain add-mobile-sdk-android --protocol skill",
+    "eval:baseline": "adk-eval --domain mobile-sdk-android --protocol baseline",
+    "eval:skill": "adk-eval --domain mobile-sdk-android --protocol skill",
     "eval:both": "npm run eval:baseline && npm run eval:skill"
   },
   "devDependencies": {
