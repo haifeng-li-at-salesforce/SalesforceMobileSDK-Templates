@@ -62,17 +62,19 @@ You'll need:
 - **Agentforce VS Code extension VSIX** — download with
   `npm run eval:download-vsix`.
 
-**Tell adk-eval where this repo's skills and domains live.**
-Set both as absolute paths in `.env`:
+**Tell adk-eval where this repo's skills, domains, and vitest config live.**
+Set the following in `.env`:
 
-- `VIBES_SKILLS_DIR` → `<repo>/skills` (where `android-mobile-sdk/SKILL.md` lives)
-- `EVAL_DOMAINS_ROOT` → `<repo>/skills-eval/domains`
+- `VIBES_SKILLS_DIR` → absolute path to `<repo>/skills` (where `android-mobile-sdk/SKILL.md` lives)
+- `EVAL_DOMAINS_ROOT` → absolute path to `<repo>/skills-eval/domains`
+- `EVAL_VITEST_CONFIG` → relative path `skills-eval/vitest.config.ts` (override; adk-eval's default is `eval/vitest.config.ts`)
 
 Example, if you cloned this repo to `~/work/SalesforceMobileSDK-Templates`:
 
 ```
 VIBES_SKILLS_DIR=/Users/yourname/work/SalesforceMobileSDK-Templates/skills
 EVAL_DOMAINS_ROOT=/Users/yourname/work/SalesforceMobileSDK-Templates/skills-eval/domains
+EVAL_VITEST_CONFIG=skills-eval/vitest.config.ts
 ```
 
 **Verify the env**
