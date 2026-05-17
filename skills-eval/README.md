@@ -1,8 +1,12 @@
-# Contributing to the Eval Suite
+# Skills Eval Suite
 
-This directory hosts evaluation domains for skills shipped from this repo. Each
-domain measures whether a target skill produces the right output when invoked
-by an agent. Pass/fail is decided by the domain's `hooks/post-test.ts`.
+This directory hosts evaluation domains for the agent skills shipped from this
+repo's `skills/` directory. Each domain measures whether a target skill
+produces the right output when invoked by an agent. Pass/fail is decided by
+the domain's `hooks/post-test.ts`.
+
+This README is also the contributor guide — see the recipes and common
+mistakes sections below for how to add domains, cases, or fix failing evals.
 
 ## Domain layout
 
