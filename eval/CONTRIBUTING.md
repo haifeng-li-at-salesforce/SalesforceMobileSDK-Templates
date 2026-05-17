@@ -30,7 +30,7 @@ and (optionally) `gold/`.
 - Android SDK with `compileSdk = 36` platform installed
   (`sdkmanager "platforms;android-36"`)
 - `ANDROID_HOME` exported and pointing at the SDK
-- Salesforce org access:
+- Salesforce org access: due to Agentforce vibe evals run's under einstein enable org.
   ```
   sf org login web --instance-url <url> --alias mobile-eval-org
   ```
