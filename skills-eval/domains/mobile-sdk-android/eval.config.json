@@ -4,6 +4,7 @@
   "protocols": ["baseline", "skill"],
   "surfaces": ["vibes"],
   "skipDeployValidation": true,
+  "skipSeedDataFiltering": true,
   "hooks": {
     "preTest": "hooks/pre-test.ts",
     "postTest": "hooks/post-test.ts"

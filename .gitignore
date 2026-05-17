@@ -32,3 +32,4 @@ eval/.runs/
 eval/output/
 !/package-lock.json
 .vibes-env
+.claude/worktrees/
