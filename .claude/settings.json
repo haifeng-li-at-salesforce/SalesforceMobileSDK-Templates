@@ -1,5 +1,28 @@
 {
   "worktree": {
     "baseRef": "head"
+  },
+  "permissions": {
+    "allow": [
+      "Bash",
+      "PowerShell",
+      "Edit",
+      "Write",
+      "NotebookEdit",
+      "WebFetch",
+      "WebSearch",
+      "ExitPlanMode",
+      "Skill",
+      "Monitor",
+      "mcp__*__*",
+      "Read(/Users/haifeng.li/webdev/**)",
+      "Glob(/Users/haifeng.li/webdev/**)",
+      "Grep(/Users/haifeng.li/webdev/**)",
+      "Edit(/.claude/skills/add-mobile-sdk-android/**)"
+    ],
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "/tmp"
+    ]
   }
 }
