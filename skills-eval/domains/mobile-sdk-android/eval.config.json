@@ -5,6 +5,7 @@
   "surfaces": ["vibes"],
   "skipDeployValidation": true,
   "skipSeedDataFiltering": true,
+  "outputDirective": "For this task, write all generated files into the folder \"${outputDir}\". Use standard subdirectory structure for the project type within that folder.",
   "hooks": {
     "preTest": "hooks/pre-test.ts",
     "postTest": "hooks/post-test.ts"

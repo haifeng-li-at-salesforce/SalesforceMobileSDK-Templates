@@ -12,7 +12,7 @@
     "eval:both": "npm run eval:baseline && npm run eval:skill"
   },
   "devDependencies": {
-    "@sfdc-internal/adk-eval": "file:/Users/haifeng.li/webdev/lgpt-core/packages/eval",
+    "@sfdc-internal/adk-eval": "file:/Users/haifeng.li/webdev/lgpt-core/.claude/worktrees/mobile-eval/packages/eval",
     "@types/node": "^20.0.0",
     "langsmith": "^0.5.26",
     "typescript": "^5.4.0",
